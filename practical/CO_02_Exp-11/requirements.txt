@@ -1,0 +1,7 @@
+# Experiment 11 (Python 3.10–3.12)
+transformers>=4.40       # works with 4.x and 5.x
+torch>=2.1
+pandas>=2.0
+matplotlib>=3.7
+fastapi>=0.110           # for the live demo (app.py)
+uvicorn[standard]>=0.29

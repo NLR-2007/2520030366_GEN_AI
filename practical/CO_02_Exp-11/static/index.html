@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Exp 11 · Sampling demo</title>
+  <style>
+    body   { font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; }
+    select, input[type=text] { width: 100%; padding: 8px; font-size: 16px; margin-bottom: 10px; }
+    label  { display: inline-block; width: 120px; font-weight: bold; }
+    .knob  { margin: 6px 0; }
+    button { padding: 10px 20px; font-size: 16px; margin: 10px 10px 0 0; }
+    table  { border-collapse: collapse; width: 100%; margin-top: 10px; }
+    td, th { border: 1px solid #ccc; padding: 6px; text-align: left; }
+    .kept  { background: #d9f2df; } .cut { background: #f3f3f3; color: #999; }
+    .box   { border: 1px solid #ccc; border-radius: 8px; padding: 10px; margin-top: 10px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h2>Experiment 11: Temperature, top-k and top-p</h2>
+
+  <p>Golden-set question (or type your own):</p>
+  <select id="pick" onchange="document.getElementById('q').value=this.value"></select>
+  <input type="text" id="q" value="Which data structure follows LIFO (last in, first out) order?">
+
+  <div class="knob"><label>Greedy</label><input type="checkbox" id="greedy"> (always pick the top token)</div>
+  <div class="knob"><label>Temperature</label><input type="range" id="T" min="0.1" max="2" step="0.1" value="0.7" oninput="Tv.textContent=this.value"> <span id="Tv">0.7</span></div>
+  <div class="knob"><label>Top-k</label><input type="range" id="K" min="0" max="50" step="1" value="0" oninput="Kv.textContent=this.value==0?'off':this.value"> <span id="Kv">off</span></div>
+  <div class="knob"><label>Top-p</label><input type="range" id="P" min="0.1" max="1" step="0.05" value="1" oninput="Pv.textContent=this.value==1?'off':this.value"> <span id="Pv">off</span></div>
+
+  <button onclick="showDist()">1. Show next-token probabilities</button>
+  <button onclick="runGen()">2. Generate 3 answers (seeds 0, 1, 2)</button>
+
+  <div id="dist"></div>
+  <div id="answers"></div>
+
+  <script>
+    function knobs() {
+      return { question: q.value, temperature: +T.value, top_k: +K.value, top_p: +P.value,
+               greedy: greedy.checked, runs: 3 };
+    }
+    async function post(url) {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+                                   body: JSON.stringify(knobs()) });
+      return r.json();
+    }
+    async function showDist() {
+      dist.textContent = "running...";
+      const rows = await post("/next_token");
+      let h = "<table><tr><th>Rank</th><th>Token</th><th>Probability</th><th>Cumulative</th><th>Kept?</th></tr>";
+      rows.forEach((r, i) => h += `<tr class="${r.kept ? 'kept' : 'cut'}"><td>${i + 1}</td><td>${JSON.stringify(r.token)}</td>
+        <td>${r.p}</td><td>${r.cum}</td><td>${r.kept ? "yes" : "no"}</td></tr>`);
+      dist.innerHTML = "<h3>First token of the answer</h3>" + h + "</table>";
+    }
+    async function runGen() {
+      answers.textContent = "generating 3 answers... (about 10-30 s)";
+      const out = await post("/generate");
+      answers.innerHTML = "<h3>Answers</h3>" + out.map(o =>
+        `<div class="box"><b>Seed ${o.seed}</b> · ${o.words} words · ${o.seconds} s · label: <b>${o.label}</b>\n${o.answer}</div>`).join("");
+    }
+    fetch("/questions").then(r => r.json()).then(qs =>
+      pick.innerHTML = qs.map(x => `<option>${x}</option>`).join(""));
+  </script>
+</body>
+</html>
