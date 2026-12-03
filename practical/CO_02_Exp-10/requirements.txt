@@ -1,0 +1,7 @@
+# Experiment 10 web version (Python 3.10–3.12)
+transformers>=4.40       # works with 4.x and 5.x
+torch>=2.1
+sentencepiece>=0.1.99
+protobuf>=3.20
+fastapi>=0.110
+uvicorn[standard]>=0.29

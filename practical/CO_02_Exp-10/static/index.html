@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Exp 10 · BERT vs GPT-2 vs Flan-T5</title>
+  <style>
+    body  { font-family: Arial, sans-serif; max-width: 800px; margin: 30px auto; }
+    input { width: 100%; padding: 8px; font-size: 16px; margin-bottom: 12px; }
+    button{ padding: 10px 20px; font-size: 16px; }
+    .box  { border: 1px solid #ccc; border-radius: 8px; padding: 12px; margin-top: 12px; white-space: pre-wrap; }
+    .in   { color: #666; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h2>Experiment 10: Encoder vs Decoder vs Encoder–Decoder</h2>
+
+  <p><b>For BERT (encoder)</b> – a sentence with [MASK]:</p>
+  <input id="bert_text" value="A stack follows [MASK] order.">
+
+  <p><b>For GPT-2 and Flan-T5</b> – a question or a sentence start:</p>
+  <input id="text" value="Which data structure uses LIFO order?">
+
+  <p>Context (optional facts given to all models):</p>
+  <input id="context" value="" placeholder="e.g. A stack follows LIFO order. A queue follows FIFO order.">
+
+  <button onclick="compare()">Ask the models</button>
+
+  <div class="box"><b>BERT (encoder):</b> <span id="bert"></span><div class="in" id="in_bert"></div></div>
+  <div class="box"><b>GPT-2 (decoder):</b> <span id="gpt2"></span><div class="in" id="in_gpt2"></div></div>
+  <div class="box"><b>Flan-T5 (encoder–decoder):</b> <span id="flan"></span><div class="in" id="in_flan"></div></div>
+
+  <script>
+    async function compare() {
+      for (const id of ["bert", "gpt2", "flan"]) document.getElementById(id).textContent = "running...";
+
+      const response = await fetch("/compare", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bert_text: document.getElementById("bert_text").value,
+          text:      document.getElementById("text").value,
+          context:   document.getElementById("context").value
+        })
+      });
+      const data = await response.json();
+
+      const bertText = data.bert.map(x => x.token + " (" + x.p + ")").join(", ");
+      document.getElementById("bert").textContent = bertText + "   [" + data.bert_ms + " ms]";
+      document.getElementById("gpt2").textContent = data.gpt2 + "   [" + data.gpt2_ms + " ms]";
+      document.getElementById("flan").textContent = data.flan + "   [" + data.flan_ms + " ms]";
+
+      document.getElementById("in_bert").textContent = "Input sent: " + data.inputs.bert;
+      document.getElementById("in_gpt2").textContent = "Input sent: " + data.inputs.gpt2;
+      document.getElementById("in_flan").textContent = "Input sent: " + data.inputs.flan;
+    }
+  </script>
+</body>
+</html>
